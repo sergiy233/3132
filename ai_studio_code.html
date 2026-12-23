@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Піаніно</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; background: #050507; color: #f5f5f7; font-family: system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
+    body { display: flex; flex-direction: column; min-height: 100vh; }
+
+    header { width: 100%; max-width: 1024px; margin: 0 auto; padding: 16px 24px; border-bottom: 1px solid rgba(255,255,255,.1); font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+    main { width: 100%; max-width: 1024px; margin: 0 auto; flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px 16px; }
+
+    .chassis { width: 100%; background: #0d0d11; border: 1px solid rgba(255,255,255,.1); border-radius: 16px; padding: 16px; box-shadow: 0 25px 50px -12px rgba(0,0,0,.75); }
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid rgba(255,255,255,.1); }
+    .readout { min-height: 40px; display: flex; align-items: center; gap: 10px; font-family: ui-monospace, SFMono-Regular, monospace; font-size: 14px; font-variant-numeric: tabular-nums; }
+    .readout .note { font-weight: 600; color: #fff; }
+    .readout .sep { color: #52525b; }
+    .readout .freq { color: #a3a3a3; }
+
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .octaves { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.04); padding: 4px; border-radius: 8px; }
+    .octaves span { padding: 0 8px; font-size: 12px; color: #a3a3a3; }
+    .oct-btn { min-width: 32px; min-height: 32px; border: 0; border-radius: 6px; background: transparent; color: #d4d4d8; font-family: ui-monospace, monospace; font-size: 12px; font-weight: 500; cursor: pointer; }
+    .oct-btn:hover { background: rgba(255,255,255,.08); color: #fff; }
+    .oct-btn.active { background: #fff; color: #050507; }
+
+    .btn { min-height: 40px; padding: 0 14px; border-radius: 8px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); color: #d4d4d8; font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+    .btn:hover { border-color: rgba(255,255,255,.22); color: #fff; }
+    .btn.active { border-color: rgba(255,255,255,.4); background: rgba(255,255,255,.15); color: #fff; }
+    .btn-icon { width: 40px; height: 40px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+
+    .vol { display: flex; align-items: center; gap: 8px; }
+    .vol input { width: 92px; accent-color: #e5e5e5; cursor: pointer; }
+
+    .felt { height: 6px; width: 100%; border-radius: 2px 2px 0 0; background: linear-gradient(to bottom, rgba(127,29,29,.8), rgba(69,10,10,.95), #000); }
+    .keyboard { position: relative; height: 220px; background: #050507; border-radius: 0 0 8px 8px; overflow: hidden; user-select: none; }
+    @media (min-width: 640px) { .chassis { padding: 20px; } .keyboard { height: 288px; } }
+
+    .whites { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; height: 100%; padding: 1px; background: #09090c; }
+    .key-white, .key-black { border: 0; cursor: pointer; touch-action: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; transition: transform 75ms; }
+    .key-white { height: 100%; padding-bottom: 14px; border-radius: 0 0 6px 6px; background: linear-gradient(to bottom, #f4f1ea, #fbf9f5, #e9e4d8); box-shadow: inset 0 -8px 12px rgba(0,0,0,.08); }
+    .key-white:hover { background: linear-gradient(to bottom, #fff, #efeae0); }
+    .key-white.pressed { transform: translateY(3px); background: linear-gradient(to bottom, #e5e2dc, #d4cfc5); box-shadow: inset 0 2px 6px rgba(0,0,0,.18); }
+    .key-white .label { font-size: 13px; font-weight: 600; color: #18181b; line-height: 1; }
+    .key-white.pressed .label { color: #050507; }
+    .key-white .hint { display: none; margin-top: 6px; font-family: ui-monospace, monospace; font-size: 11px; color: #737373; }
+
+    .key-black { position: absolute; top: 0; z-index: 2; width: 7.2%; height: 59%; transform: translateX(-50%); padding-bottom: 10px; border-radius: 0 0 5px 5px; border: 1px solid #000; border-top: 0; background: linear-gradient(to bottom, #27272a, #131316, #09090b); box-shadow: 0 6px 10px rgba(0,0,0,.65), inset 0 -3px 2px rgba(255,255,255,.08); }
+    .key-black:hover { background: linear-gradient(to bottom, #323236, #131316, #09090b); }
+    .key-black.pressed { transform: translate(-50%, 2px); background: linear-gradient(to bottom, #3a3a40, #1a1a1e); box-shadow: none; }
+    .key-black .hint { display: none; font-family: ui-monospace, monospace; font-size: 10px; color: #a3a3a3; }
+
+    @media (min-width: 640px) {
+      .key-white { padding-bottom: 20px; }
+      .key-white .label { font-size: 16px; }
+      .key-white .hint, .key-black .hint { display: block; }
+    }
+
+    button:focus-visible { outline: 2px solid rgba(255,255,255,.65); outline-offset: -2px; }
+
+    .overlay { position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; background: #000; overflow: hidden; animation: fadeIn 500ms cubic-bezier(.16,1,.3,1) forwards; }
+    .overlay.open { display: flex; }
+    .overlay img { width: 100%; height: 100%; object-fit: contain; user-select: none; animation: zoomIn 900ms cubic-bezier(.16,1,.3,1) forwards; }
+    .close-btn { position: fixed; top: 16px; right: 16px; width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: rgba(255,255,255,.25); font-size: 22px; line-height: 1; cursor: pointer; }
+    .close-btn:hover, .close-btn:focus-visible { background: rgba(255,255,255,.1); color: rgba(255,255,255,.92); }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes zoomIn { from { opacity: 0; transform: scale(.86); filter: brightness(.4); } to { opacity: 1; transform: scale(1); filter: brightness(1); } }
+    @media (prefers-reduced-motion: reduce) { .overlay, .overlay img { animation: none; } }
+  </style>
+</head>
+<body>
+  <audio id="revealAudio" src="66ebe127838e936_c19400de.mp3" preload="auto" loop></audio>
+
+  <header>Піаніно</header>
+
+  <main>
+    <section class="chassis" aria-label="Інтерактивне піаніно">
+      <div class="toolbar">
+        <div class="readout" id="readout"></div>
+
+        <div class="controls">
+          <div class="octaves" role="group" aria-label="Вибір октави">
+            <span>Октава</span>
+            <button type="button" class="oct-btn" data-oct="3" aria-pressed="false">3</button>
+            <button type="button" class="oct-btn active" data-oct="4" aria-pressed="true">4</button>
+            <button type="button" class="oct-btn" data-oct="5" aria-pressed="false">5</button>
+          </div>
+
+          <button type="button" class="btn" id="sustainBtn" aria-pressed="false">Педаль: Вимк</button>
+
+          <div class="vol">
+            <button type="button" class="btn btn-icon" id="muteBtn" aria-label="Вимкнути звук" aria-pressed="false">🔊</button>
+            <input type="range" id="volumeInput" aria-label="Гучність" min="0" max="1" step="0.05" value="0.75" />
+          </div>
+        </div>
+      </div>
+
+      <div class="felt" aria-hidden="true"></div>
+      <div class="keyboard" id="keyboard">
+        <div class="whites" id="whites"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-label="Зображення">
+    <img src="Web_Photo_Editor_91637f43.jpg" alt="" />
+    <button type="button" class="close-btn" id="closeBtn" aria-label="Закрити">&times;</button>
+  </div>
+
+  <script>
+    const CIPHER = ['C', 'D', 'E', 'C', 'D', 'C'];
+    const KEYS = [
+      { id: 'c4', semi: 0, note: 'C', label: 'До', code: 'KeyA', key: 'A' },
+      { id: 'cs', semi: 1, note: 'C#', label: 'До#', code: 'KeyW', key: 'W', blackAt: 12.5 },
+      { id: 'd', semi: 2, note: 'D', label: 'Ре', code: 'KeyS', key: 'S' },
+      { id: 'ds', semi: 3, note: 'D#', label: 'Ре#', code: 'KeyE', key: 'E', blackAt: 25 },
+      { id: 'e', semi: 4, note: 'E', label: 'Мі', code: 'KeyD', key: 'D' },
+      { id: 'f', semi: 5, note: 'F', label: 'Фа', code: 'KeyF', key: 'F' },
+      { id: 'fs', semi: 6, note: 'F#', label: 'Фа#', code: 'KeyT', key: 'T', blackAt: 50 },
+      { id: 'g', semi: 7, note: 'G', label: 'Соль', code: 'KeyG', key: 'G' },
+      { id: 'gs', semi: 8, note: 'G#', label: 'Соль#', code: 'KeyY', key: 'Y', blackAt: 62.5 },
+      { id: 'a', semi: 9, note: 'A', label: 'Ля', code: 'KeyH', key: 'H' },
+      { id: 'as', semi: 10, note: 'A#', label: 'Ля#', code: 'KeyU', key: 'U', blackAt: 75 },
+      { id: 'b', semi: 11, note: 'B', label: 'Сі', code: 'KeyJ', key: 'J' },
+      { id: 'c5', semi: 12, note: 'C', label: 'До', code: 'KeyK', key: 'K' },
+    ];
+
+    const keyByCode = new Map(KEYS.map(k => [k.code, k]));
+    const buttons = new Map();
+    const voices = new Map();
+
+    let ctx = null, master = null;
+    let octave = 4, sustain = false, volume = 0.75, muted = false, revealed = false;
+    let history = [];
+
+    const readout = document.getElementById('readout');
+    const whitesEl = document.getElementById('whites');
+    const keyboardEl = document.getElementById('keyboard');
+    const overlay = document.getElementById('overlay');
+    const revealAudio = document.getElementById('revealAudio');
+    const sustainBtn = document.getElementById('sustainBtn');
+    const muteBtn = document.getElementById('muteBtn');
+    const volumeInput = document.getElementById('volumeInput');
+
+    const freqOf = midi => 440 * 2 ** ((midi - 69) / 12);
+    const matchLen = hist => {
+      for (let len = Math.min(hist.length, CIPHER.length); len > 0; len--) {
+        const start = hist.length - len;
+        if (CIPHER.slice(0, len).every((n, i) => hist[start + i] === n)) return len;
+      }
+      return 0;
+    };
+
+    function audioReady() {
+      if (!ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ctx = new AC();
+        master = ctx.createGain();
+        master.gain.value = muted ? 0 : volume;
+        master.connect(ctx.destination);
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+
+    function syncVolume() {
+      const level = muted ? 0 : volume;
+      if (ctx && master) master.gain.setTargetAtTime(level, ctx.currentTime, 0.02);
+      revealAudio.volume = level;
+      revealAudio.muted = muted;
+      muteBtn.textContent = muted || volume === 0 ? '🔇' : '🔊';
+      muteBtn.setAttribute('aria-pressed', String(muted));
+      muteBtn.setAttribute('aria-label', muted ? 'Увімкнути звук' : 'Вимкнути звук');
+    }
+
+    function playNote(id, freq) {
+      const ac = audioReady();
+      if (!ac || !master) return;
+      voices.get(id)?.();
+
+      const now = ac.currentTime;
+      const gain = ac.createGain();
+      const filter = ac.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(Math.min(5200, freq * 10), now);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(420, freq * 2.2), now + 1.4);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.45, now + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + (sustain ? 3.8 : 2.1));
+      filter.connect(gain).connect(master);
+
+      const oscs = [
+        ['triangle', 1, 0, 0.72],
+        ['sine', 2, 1.5, 0.2],
+        ['sine', 3, -1.2, 0.08],
+      ].map(([type, mult, detune, vol]) => {
+        const osc = ac.createOscillator();
+        const g = ac.createGain();
+        osc.type = type;
+        osc.frequency.value = freq * mult;
+        osc.detune.value = detune;
+        g.gain.value = vol;
+        osc.connect(g).connect(filter);
+        osc.start(now);
+        return osc;
+      });
+
+      let done = false;
+      const stop = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        const t = ac.currentTime;
+        const release = sustain ? 1.2 : 0.22;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(Math.max(0.0001, gain.gain.value), t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + release);
+        oscs.forEach(o => o.stop(t + release + 0.04));
+        if (voices.get(id) === stop) voices.delete(id);
+      };
+      const timer = setTimeout(stop, (sustain ? 4 : 2.3) * 1000);
+      voices.set(id, stop);
+    }
+
+    function pressKey(k) {
+      if (revealed) return;
+      const noteOct = k.semi >= 12 ? octave + 1 : octave;
+      const freq = freqOf((octave + 1) * 12 + k.semi);
+
+      playNote(k.id, freq);
+      buttons.get(k.id)?.classList.add('pressed');
+      readout.innerHTML = `<span class="note">${k.label}${noteOct}</span><span class="sep">·</span><span class="freq">${freq.toFixed(1)} Гц</span>`;
+
+      history = [...history, k.note].slice(-CIPHER.length * 2);
+      if (matchLen(history) === CIPHER.length) {
+        revealAudio.currentTime = 0;
+        syncVolume();
+        revealAudio.play().catch(() => {});
+        revealed = true;
+        buttons.forEach(b => b.classList.remove('pressed'));
+        overlay.classList.add('open');
+      }
+    }
+
+    function releaseKey(id) {
+      voices.get(id)?.();
+      buttons.get(id)?.classList.remove('pressed');
+    }
+
+    function closeReveal() {
+      revealAudio.pause();
+      revealAudio.currentTime = 0;
+      history = [];
+      revealed = false;
+      overlay.classList.remove('open');
+    }
+
+    KEYS.forEach(k => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('aria-label', `Нота ${k.label}, клавіша ${k.key}`);
+      if (k.blackAt === undefined) {
+        btn.className = 'key-white';
+        btn.innerHTML = `<span class="label">${k.label}</span><span class="hint">${k.key}</span>`;
+        whitesEl.appendChild(btn);
+      } else {
+        btn.className = 'key-black';
+        btn.style.left = `${k.blackAt}%`;
+        btn.innerHTML = `<span class="hint">${k.key}</span>`;
+        keyboardEl.appendChild(btn);
+      }
+      btn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); btn.setPointerCapture?.(e.pointerId); pressKey(k); });
+      btn.addEventListener('pointerup', e => { e.stopPropagation(); releaseKey(k.id); });
+      btn.addEventListener('pointercancel', () => releaseKey(k.id));
+      btn.addEventListener('pointerleave', () => releaseKey(k.id));
+      buttons.set(k.id, btn);
+    });
+
+    document.querySelectorAll('.oct-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        octave = Number(btn.dataset.oct);
+        document.querySelectorAll('.oct-btn').forEach(b => {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', String(on));
+        });
+      });
+    });
+
+    sustainBtn.addEventListener('click', () => {
+      sustain = !sustain;
+      sustainBtn.classList.toggle('active', sustain);
+      sustainBtn.setAttribute('aria-pressed', String(sustain));
+      sustainBtn.textContent = `Педаль: ${sustain ? 'Увімк' : 'Вимк'}`;
+    });
+
+    muteBtn.addEventListener('click', () => { muted = !muted; syncVolume(); });
+    volumeInput.addEventListener('input', e => {
+      volume = parseFloat(e.target.value);
+      if (muted && volume > 0) muted = false;
+      syncVolume();
+    });
+
+    document.getElementById('closeBtn').addEventListener('click', closeReveal);
+
+    window.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && revealed) return closeReveal();
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) return;
+      const k = keyByCode.get(e.code);
+      if (k) { e.preventDefault(); pressKey(k); }
+    });
+    window.addEventListener('keyup', e => {
+      const k = keyByCode.get(e.code);
+      if (k) releaseKey(k.id);
+    });
+    window.addEventListener('blur', () => {
+      KEYS.forEach(k => releaseKey(k.id));
+    });
+  </script>
+</body>
+</html>
